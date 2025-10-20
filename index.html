@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .btn {
+            transition: background-color 0.3s ease;
+        }
+        .transaction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s ease;
+        }
+        .transaction-item:hover {
+            background-color: #f9fafb;
+        }
+        .delete-btn {
+            background-color: #fee2e2;
+            color: #ef4444;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .transaction-item:hover .delete-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Financial Analysis Dashboard</h1>
+            <p class="text-gray-600 mt-2">Track your income, expenses, and profitability.</p>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Input Forms -->
+            <div class="lg:col-span-1 space-y-8">
+                <!-- NEW: Production Cost Calculator -->
+                <div class="card">
+                    <h2 class="text-xl font-semibold mb-4">Calculate Production Cost</h2>
+                    <form id="production-cost-form">
+                        <div class="mb-4">
+                            <label for="product-name" class="block text-sm font-medium text-gray-700 mb-1">Product Name</label>
+                            <input type="text" id="product-name" placeholder="e.g., Hoodie, T-Shirt" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label for="fabric-price" class="block text-sm font-medium text-gray-700 mb-1">Fabric Price/kg ($)</label>
+                                <input type="number" id="fabric-price" placeholder="10.00" min="0.01" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                            </div>
+                            <div>
+                                <label for="fabric-consumption" class="block text-sm font-medium text-gray-700 mb-1">Consumption (kg)</label>
+                                <input type="number" id="fabric-consumption" placeholder="0.8" min="0.01" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Calculated Breakdown -->
+                        <div id="cost-breakdown-preview" class="bg-gray-50 p-3 rounded-md mb-4 text-sm space-y-2 hidden">
+                           <div class="flex justify-between"><span>Fabric Cost:</span> <span id="preview-fabric-cost">$0.00</span></div>
+                           <div class="flex justify-between"><span>Damage (3%):</span> <span id="preview-damage-cost">$0.00</span></div>
+                           <div class="flex justify-between font-bold text-base border-t pt-2 mt-2"><span>Cost Per Unit:</span> <span id="preview-total-cost">$0.00</span></div>
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-600 text-white font-semibold py-2 px-4 rounded-md hover:bg-indigo-700 btn">Add Production Cost</button>
+                    </form>
+                </div>
+
+                <!-- MODIFIED: General Transaction Form -->
+                <div class="card">
+                    <h2 class="text-xl font-semibold mb-4">Add General Transaction</h2>
+                    <form id="transaction-form">
+                        <div class="mb-4">
+                            <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                            <input type="text" id="description" placeholder="e.g., T-Shirt Sales, Rent" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div class="mb-4">
+                            <label for="amount" class="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+                            <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label for="type" class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                                <select id="type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="income">Income</option>
+                                    <option value="expense" selected>Expense</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="category" class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                                <select id="category" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <!-- Categories will be updated by JS based on Type -->
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-md hover:bg-blue-700 btn">Add Transaction</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Dashboard -->
+            <div class="lg:col-span-2 space-y-8">
+                
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="card text-center">
+                        <h3 class="text-md font-medium text-gray-500">Total Revenue</h3>
+                        <p id="total-revenue" class="text-3xl font-bold text-green-600 mt-2">$0.00</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 class="text-md font-medium text-gray-500">Total Expenses</h3>
+                        <p id="total-expenses" class="text-3xl font-bold text-red-600 mt-2">$0.00</p>
+                    </div>
+                    <div class="card text-center">
+                        <h3 class="text-md font-medium text-gray-500">Net Profit / Loss</h3>
+                        <p id="net-profit" class="text-3xl font-bold text-gray-800 mt-2">$0.00</p>
+                    </div>
+                </div>
+
+                <!-- Analysis and History -->
+                <div class="grid grid-cols-1 xl:grid-cols-5 gap-8">
+                    
+                    <!-- Cost Breakdown Chart -->
+                    <div class="card xl:col-span-2">
+                        <h2 class="text-xl font-semibold mb-4 text-center">Cost Breakdown</h2>
+                        <div class="h-64 flex items-center justify-center">
+                            <canvas id="cost-breakdown-chart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Transaction History -->
+                    <div class="card xl:col-span-3">
+                        <h2 class="text-xl font-semibold mb-4">Transaction History</h2>
+                        <div id="transaction-list" class="space-y-2 h-72 overflow-y-auto pr-2">
+                            <p class="text-gray-500 text-center mt-8">No transactions yet.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const transactionForm = document.getElementById('transaction-form');
+            const productionCostForm = document.getElementById('production-cost-form');
+            const totalRevenueEl = document.getElementById('total-revenue');
+            const totalExpensesEl = document.getElementById('total-expenses');
+            const netProfitEl = document.getElementById('net-profit');
+            const transactionListEl = document.getElementById('transaction-list');
+            const typeSelect = document.getElementById('type');
+            const categorySelect = document.getElementById('category');
+            
+            const chartCtx = document.getElementById('cost-breakdown-chart').getContext('2d');
+            let costChart;
+
+            // Elements for production cost preview
+            const costBreakdownPreview = document.getElementById('cost-breakdown-preview');
+            const previewFabricCost = document.getElementById('preview-fabric-cost');
+            const previewDamageCost = document.getElementById('preview-damage-cost');
+            const previewTotalCost = document.getElementById('preview-total-cost');
+            const fabricPriceInput = document.getElementById('fabric-price');
+            const fabricConsumptionInput = document.getElementById('fabric-consumption');
+            
+            const categories = {
+                income: ['Sales', 'Services', 'Other'],
+                expense: ['Marketing', 'Rent', 'Utilities', 'Salaries', 'Shipping', 'Other']
+            };
+
+            // Load transactions from localStorage
+            let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+            // Add a general transaction
+            const addTransaction = (e) => {
+                e.preventDefault();
+
+                const description = document.getElementById('description').value;
+                const amount = parseFloat(document.getElementById('amount').value);
+                const type = typeSelect.value;
+                const category = categorySelect.value;
+
+                if (description.trim() === '' || isNaN(amount) || amount <= 0) {
+                    alert('Please enter a valid description and amount.');
+                    return;
+                }
+
+                const transaction = {
+                    id: Date.now(),
+                    description,
+                    amount,
+                    type,
+                    category
+                };
+
+                transactions.push(transaction);
+                updateLocalStorage();
+                updateUI();
+                transactionForm.reset();
+                updateCategoryOptions();
+            };
+
+            // Add a production cost as an expense transaction
+            const addProductionCost = (e) => {
+                e.preventDefault();
+                const productName = document.getElementById('product-name').value;
+                const fabricPrice = parseFloat(fabricPriceInput.value);
+                const fabricConsumption = parseFloat(fabricConsumptionInput.value);
+
+                if (productName.trim() === '' || isNaN(fabricPrice) || fabricPrice <= 0 || isNaN(fabricConsumption) || fabricConsumption <= 0) {
+                    alert('Please enter valid product details.');
+                    return;
+                }
+
+                const fabricCost = fabricPrice * fabricConsumption;
+                const damageCost = fabricCost * 0.03;
+                const totalCost = fabricCost + damageCost;
+
+                const transaction = {
+                    id: Date.now(),
+                    description: productName,
+                    amount: totalCost,
+                    type: 'expense',
+                    category: 'Production',
+                    breakdown: {
+                        fabricCost: fabricCost,
+                        damageCost: damageCost,
+                    }
+                };
+
+                transactions.push(transaction);
+                updateLocalStorage();
+                updateUI();
+                productionCostForm.reset();
+                costBreakdownPreview.classList.add('hidden');
+            };
+            
+            // Delete a transaction
+            const deleteTransaction = (id) => {
+                transactions = transactions.filter(transaction => transaction.id !== id);
+                updateLocalStorage();
+                updateUI();
+            };
+
+            // Update all UI elements
+            const updateUI = () => {
+                updateSummary();
+                renderTransactionList();
+                updateChart();
+            };
+
+            // Update summary cards
+            const updateSummary = () => {
+                const totalRevenue = transactions
+                    .filter(t => t.type === 'income')
+                    .reduce((acc, t) => acc + t.amount, 0);
+                
+                const totalExpenses = transactions
+                    .filter(t => t.type === 'expense')
+                    .reduce((acc, t) => acc + t.amount, 0);
+
+                const netProfit = totalRevenue - totalExpenses;
+
+                totalRevenueEl.textContent = formatCurrency(totalRevenue);
+                totalExpensesEl.textContent = formatCurrency(totalExpenses);
+                netProfitEl.textContent = formatCurrency(netProfit);
+
+                netProfitEl.classList.remove('text-green-600', 'text-red-600', 'text-gray-800');
+                if (netProfit > 0) {
+                    netProfitEl.classList.add('text-green-600');
+                } else if (netProfit < 0) {
+                    netProfitEl.classList.add('text-red-600');
+                } else {
+                    netProfitEl.classList.add('text-gray-800');
+                }
+            };
+
+            // Render the list of transactions
+            const renderTransactionList = () => {
+                transactionListEl.innerHTML = '';
+                if (transactions.length === 0) {
+                    transactionListEl.innerHTML = '<p class="text-gray-500 text-center mt-8">No transactions yet.</p>';
+                    return;
+                }
+                const sortedTransactions = [...transactions].reverse();
+
+                sortedTransactions.forEach(transaction => {
+                    const item = document.createElement('div');
+                    item.classList.add('transaction-item', 'border-b', 'border-gray-200', 'flex-wrap');
+                    
+                    if (transaction.category === 'Production' && transaction.breakdown) {
+                        item.innerHTML = `
+                        <div class="flex-grow">
+                            <div class="font-medium">${transaction.description}</div>
+                            <div class="text-xs text-gray-500 mt-1">
+                                Fabric: ${formatCurrency(transaction.breakdown.fabricCost)} + Damage: ${formatCurrency(transaction.breakdown.damageCost)}
+                            </div>
+                        </div>
+                        <div class="flex items-center ml-2">
+                            <span class="font-semibold text-red-600 mr-3">-${formatCurrency(transaction.amount)}</span>
+                            <button onclick="deleteTransactionHandler(${transaction.id})" class="delete-btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+                        `;
+                    } else {
+                        const isIncome = transaction.type === 'income';
+                        const amountColor = isIncome ? 'text-green-600' : 'text-red-600';
+                        const sign = isIncome ? '+' : '-';
+                        item.innerHTML = `
+                            <div class="flex items-center flex-grow">
+                                <div class="font-medium">${transaction.description}</div>
+                                <div class="text-xs text-gray-500 ml-2 bg-gray-100 px-2 py-0.5 rounded-full">${transaction.category}</div>
+                            </div>
+                            <div class="flex items-center ml-2">
+                                <span class="font-semibold ${amountColor} mr-3">${sign}${formatCurrency(transaction.amount)}</span>
+                                <button onclick="deleteTransactionHandler(${transaction.id})" class="delete-btn">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    transactionListEl.appendChild(item);
+                });
+            };
+
+            // Update the cost breakdown chart
+            const updateChart = () => {
+                const expenseData = transactions
+                    .filter(t => t.type === 'expense')
+                    .reduce((acc, t) => {
+                        acc[t.category] = (acc[t.category] || 0) + t.amount;
+                        return acc;
+                    }, {});
+                
+                const labels = Object.keys(expenseData);
+                const data = Object.values(expenseData);
+
+                const chartColors = [
+                    '#3b82f6', '#ef4444', '#10b981', '#f97316', 
+                    '#8b5cf6', '#ec4899', '#f59e0b', '#6366f1'
+                ];
+
+                if (costChart) { costChart.destroy(); }
+                if(labels.length === 0) {
+                    chartCtx.clearRect(0, 0, chartCtx.canvas.width, chartCtx.canvas.height);
+                     chartCtx.font = "14px Inter";
+                     chartCtx.fillStyle = "#6b7280";
+                     chartCtx.textAlign = "center";
+                     chartCtx.fillText("No expense data to display.", chartCtx.canvas.width / 2, chartCtx.canvas.height / 2);
+                    return;
+                }
+
+                costChart = new Chart(chartCtx, {
+                    type: 'doughnut',
+                    data: { labels: labels, datasets: [{ data: data, backgroundColor: chartColors, borderColor: '#ffffff', borderWidth: 2 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter' } } } } }
+                });
+            };
+            
+            const updateCostPreview = () => {
+                const fabricPrice = parseFloat(fabricPriceInput.value) || 0;
+                const fabricConsumption = parseFloat(fabricConsumptionInput.value) || 0;
+
+                if (fabricPrice > 0 && fabricConsumption > 0) {
+                    const fabricCost = fabricPrice * fabricConsumption;
+                    const damageCost = fabricCost * 0.03;
+                    const totalCost = fabricCost + damageCost;
+
+                    previewFabricCost.textContent = formatCurrency(fabricCost);
+                    previewDamageCost.textContent = formatCurrency(damageCost);
+                    previewTotalCost.textContent = formatCurrency(totalCost);
+                    costBreakdownPreview.classList.remove('hidden');
+                } else {
+                    costBreakdownPreview.classList.add('hidden');
+                }
+            };
+
+            const updateCategoryOptions = () => {
+                const currentType = typeSelect.value;
+                categorySelect.innerHTML = '';
+                categories[currentType].forEach(cat => {
+                    const option = document.createElement('option');
+                    option.value = cat;
+                    option.textContent = cat;
+                    categorySelect.appendChild(option);
+                });
+            };
+            
+            const formatCurrency = (num) => '$' + Math.abs(num).toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
+            const updateLocalStorage = () => localStorage.setItem('transactions', JSON.stringify(transactions));
+            window.deleteTransactionHandler = deleteTransaction;
+
+            // Initial setup
+            transactionForm.addEventListener('submit', addTransaction);
+            productionCostForm.addEventListener('submit', addProductionCost);
+            fabricPriceInput.addEventListener('input', updateCostPreview);
+            fabricConsumptionInput.addEventListener('input', updateCostPreview);
+            typeSelect.addEventListener('change', updateCategoryOptions);
+            
+            updateCategoryOptions();
+            updateUI();
+        });
+    </script>
+</body>
+</html>
+
